@@ -42,13 +42,7 @@ OldaleTown_Mart_Pokemart_Expanded:
 OldaleTown_Mart_EventScript_Woman::
 	lock
 	faceplayer
-	goto_if_set FLAG_ADVENTURE_STARTED, OldaleTown_Mart_EventScript_PokeBallsInStock
-	msgbox OldaleTown_Mart_Text_PokeBallsAreSoldOut, MSGBOX_DEFAULT
-	release
-	end
-
-OldaleTown_Mart_EventScript_PokeBallsInStock::
-	msgbox OldaleTown_Mart_Text_ImGoingToBuyPokeBalls, MSGBOX_DEFAULT
+	msgbox OldaleTown_Mart_Text_StockingUp, MSGBOX_DEFAULT
 	release
 	end
 
@@ -56,13 +50,9 @@ OldaleTown_Mart_EventScript_Boy::
 	msgbox OldaleTown_Mart_Text_RestoreHPWithPotion, MSGBOX_NPC
 	end
 
-OldaleTown_Mart_Text_PokeBallsAreSoldOut:
-	.string "The clerk says they're all sold out.\n"
-	.string "I can't buy any POKé BALLS.$"
-
-OldaleTown_Mart_Text_ImGoingToBuyPokeBalls:
-	.string "I'm going to buy a bunch of POKé BALLS\n"
-	.string "and catch a bunch of POKéMON!$"
+OldaleTown_Mart_Text_StockingUp:
+	.string "I'm getting ready for my next trip.\n"
+	.string "I should stock up while I'm here!$"
 
 OldaleTown_Mart_Text_RestoreHPWithPotion:
 	.string "If a POKéMON gets hurt and loses its HP\n"
