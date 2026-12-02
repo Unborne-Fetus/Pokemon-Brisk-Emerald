@@ -360,6 +360,9 @@ static void CB2_TrainerCard(void)
 
 static void CloseTrainerCard(u8 taskId)
 {
+    // Interrupt callbacks can still run before the next screen initializes.
+    SetVBlankCallback(NULL);
+    SetHBlankCallback(NULL);
     SetMainCallback2(sData->callback2);
     FreeAllWindowBuffers();
     FREE_AND_SET_NULL(sData);
