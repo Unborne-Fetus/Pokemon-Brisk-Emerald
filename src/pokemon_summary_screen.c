@@ -821,9 +821,15 @@ static const union AnimCmd sSpriteAnim_CategoryIcon2[] =
     ANIMCMD_END
 };
 
+// Sprites start at animation zero before a move's damage category is selected.
+static const union AnimCmd sSpriteAnim_CategoryIconNone[] =
+{
+    ANIMCMD_END
+};
+
 static const union AnimCmd *const sSpriteAnimTable_CategoryIcons[] =
 {
-    NULL,
+    sSpriteAnim_CategoryIconNone,
     sSpriteAnim_CategoryIcon0,
     sSpriteAnim_CategoryIcon1,
     sSpriteAnim_CategoryIcon2,
