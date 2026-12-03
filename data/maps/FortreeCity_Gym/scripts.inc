@@ -51,10 +51,8 @@ FortreeCity_Gym_EventScript_WinonaDefeated::
 
 FortreeCity_Gym_EventScript_GiveAerialAce2::
 	giveitem ITEM_TM_AERIAL_ACE
-	bufferspeciesname STR_VAR_1, SPECIES_TORNADUS
-	givemon SPECIES_TORNADUS, 50
-	call_if_ne VAR_RESULT, MON_CANT_GIVE, Common_EventScript_ReceivedGiftPokemon
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	msgbox FortreeCity_Gym_Text_TornadusGiftOutside, MSGBOX_DEFAULT
 	msgbox FortreeCity_Gym_Text_ExplainAerialAce, MSGBOX_DEFAULT
 	setflag FLAG_RECEIVED_TM_AERIAL_ACE
 	release
@@ -320,3 +318,7 @@ FortreeCity_Gym_Text_WinonaRematchNeedTwoMons:
 	.string "POKéMON with you?\p"
 	.string "Please return with two POKéMON\n"
 	.string "at the very least.$"
+
+FortreeCity_Gym_Text_TornadusGiftOutside:
+	.string "Talk to the elder southeast of the CENTER\n"
+	.string "for a special Pokémon gift.$"

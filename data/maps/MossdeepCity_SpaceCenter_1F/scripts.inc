@@ -87,6 +87,7 @@ MossdeepCity_SpaceCenter_1F_EventScript_ShowLaunchNumberMagma::
 	return
 
 MossdeepCity_SpaceCenter_1F_EventScript_Scientist::
+	call MossdeepCity_SpaceCenter_1F_EventScript_OfferHoopa
 	lock
 	faceplayer
 	goto_if_eq VAR_MOSSDEEP_CITY_STATE, 2, MossdeepCity_SpaceCenter_1F_EventScript_ScientistMagma
@@ -422,3 +423,25 @@ MossdeepCity_SpaceCenter_1F_Text_MagmaIntentToStealNotice:
 	.string "We will take the fuel no matter what.\p"
 	.string "“Let there be more land!\n"
 	.string "                                          TEAM MAGMA”$"
+
+MossdeepCity_SpaceCenter_1F_EventScript_OfferHoopa::
+	goto_if_unset FLAG_BADGE07_GET, MossdeepCity_SpaceCenter_1F_EventScript_OfferHoopaIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_HOOPA_CONFINED, MossdeepCity_SpaceCenter_1F_EventScript_OfferHoopaIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, MossdeepCity_SpaceCenter_1F_EventScript_GiveHoopa
+	getcaughtmon SPECIES_HOOPA_CONFINED
+	goto_if_eq VAR_RESULT, TRUE, MossdeepCity_SpaceCenter_1F_EventScript_OfferHoopaIneligible
+	goto MossdeepCity_SpaceCenter_1F_EventScript_GiveHoopa
+
+MossdeepCity_SpaceCenter_1F_EventScript_OfferHoopaIneligible::
+	return
+
+MossdeepCity_SpaceCenter_1F_EventScript_GiveHoopa::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_HOOPA_CONFINED
+	givemon SPECIES_HOOPA_CONFINED, 60
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_HOOPA_CONFINED
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end

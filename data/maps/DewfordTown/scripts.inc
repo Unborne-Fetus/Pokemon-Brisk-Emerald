@@ -54,6 +54,7 @@ DewfordTown_EventScript_SailBackToPetalburg::
 	end
 
 DewfordTown_EventScript_Woman::
+	call DewfordTown_EventScript_OfferVirizion
 	msgbox DewfordTown_Text_TinyIslandCommunity, MSGBOX_NPC
 	end
 
@@ -789,3 +790,25 @@ DewfordTown_Text_YeahDefinitionOfInRightNow:
 	.string "Yeah, absolutely right!\p"
 	.string "“{STR_VAR_1}” is the\n"
 	.string "definition of “in” right now.$"
+
+DewfordTown_EventScript_OfferVirizion::
+	goto_if_unset FLAG_BADGE02_GET, DewfordTown_EventScript_OfferVirizionIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_VIRIZION, DewfordTown_EventScript_OfferVirizionIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, DewfordTown_EventScript_GiveVirizion
+	getcaughtmon SPECIES_VIRIZION
+	goto_if_eq VAR_RESULT, TRUE, DewfordTown_EventScript_OfferVirizionIneligible
+	goto DewfordTown_EventScript_GiveVirizion
+
+DewfordTown_EventScript_OfferVirizionIneligible::
+	return
+
+DewfordTown_EventScript_GiveVirizion::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_VIRIZION
+	givemon SPECIES_VIRIZION, 30
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_VIRIZION
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end

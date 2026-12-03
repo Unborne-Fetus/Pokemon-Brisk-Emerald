@@ -117,10 +117,8 @@ SootopolisCity_Gym_1F_EventScript_JuanDefeated::
 
 SootopolisCity_Gym_1F_EventScript_GiveWaterPulse::
 	giveitem ITEM_TM_WATER_PULSE
-	bufferspeciesname STR_VAR_1, SPECIES_KELDEO
-	givemon SPECIES_KELDEO, 50
-	call_if_ne VAR_RESULT, MON_CANT_GIVE, Common_EventScript_ReceivedGiftPokemon
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_BagIsFull
+	msgbox SootopolisCity_Gym_1F_Text_KeldeoGiftOutside, MSGBOX_DEFAULT
 	msgbox SootopolisCity_Gym_1F_Text_ExplainWaterPulse, MSGBOX_DEFAULT
 	setflag FLAG_RECEIVED_TM_WATER_PULSE
 	return
@@ -320,3 +318,7 @@ SootopolisCity_Gym_1F_Text_JuanRematchNeedTwoMons:
 	.string "I wish that you would return with\n"
 	.string "two, perhaps more, POKéMON, please.$"
 
+
+SootopolisCity_Gym_1F_Text_KeldeoGiftOutside:
+	.string "Talk to the woman east of the CENTER\n"
+	.string "for a special Pokémon gift.$"

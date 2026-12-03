@@ -113,10 +113,8 @@ MauvilleCity_Gym_EventScript_WattsonDefeated::
 
 MauvilleCity_Gym_EventScript_GiveShockWave2::
 	giveitem ITEM_TM_SHOCK_WAVE
-	bufferspeciesname STR_VAR_1, SPECIES_ZAPDOS
-	givemon SPECIES_ZAPDOS, 40
-	call_if_ne VAR_RESULT, MON_CANT_GIVE, Common_EventScript_ReceivedGiftPokemon
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	msgbox MauvilleCity_Gym_Text_ZapdosGiftOutside, MSGBOX_DEFAULT
 	msgbox MauvilleCity_Gym_Text_ExplainShockWave, MSGBOX_DEFAULT
 	setflag FLAG_RECEIVED_TM_SHOCK_WAVE
 	release
@@ -422,3 +420,7 @@ MauvilleCity_Gym_Text_WattsonRematchNeedTwoMons:
 	.string "Come see me with two or more\n"
 	.string "POKéMON, all right?$"
 
+
+MauvilleCity_Gym_Text_ZapdosGiftOutside:
+	.string "Talk to the boy north of the MART\n"
+	.string "for a special Pokémon gift.$"

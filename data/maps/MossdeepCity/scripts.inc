@@ -37,6 +37,7 @@ MossdeepCity_EventScript_SailorMagmaGone::
 	end
 
 MossdeepCity_EventScript_NinjaBoy::
+	call MossdeepCity_EventScript_OfferBlacephalon
 	msgbox MossdeepCity_Text_WailmerWatching, MSGBOX_NPC
 	end
 
@@ -426,3 +427,25 @@ MossdeepCity_Text_SootopolisNewGymLeader:
 	.string "People tell me the new LEADER once\n"
 	.string "mentored WALLACE.$"
 
+
+MossdeepCity_EventScript_OfferBlacephalon::
+	goto_if_not_defeated TRAINER_KATHLEEN, MossdeepCity_EventScript_OfferBlacephalonIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_BLACEPHALON, MossdeepCity_EventScript_OfferBlacephalonIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, MossdeepCity_EventScript_GiveBlacephalon
+	getcaughtmon SPECIES_BLACEPHALON
+	goto_if_eq VAR_RESULT, TRUE, MossdeepCity_EventScript_OfferBlacephalonIneligible
+	goto MossdeepCity_EventScript_GiveBlacephalon
+
+MossdeepCity_EventScript_OfferBlacephalonIneligible::
+	return
+
+MossdeepCity_EventScript_GiveBlacephalon::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_BLACEPHALON
+	givemon SPECIES_BLACEPHALON, 30
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_BLACEPHALON
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end

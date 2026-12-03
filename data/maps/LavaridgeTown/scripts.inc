@@ -218,6 +218,7 @@ LavaridgeTown_EventScript_Twin::
 	end
 
 LavaridgeTown_EventScript_HotSpringsOldWoman1::
+	call LavaridgeTown_EventScript_OfferVolcanion
 	msgbox LavaridgeTown_Text_IfPokemonInHotSprings, MSGBOX_NPC
 	end
 
@@ -404,3 +405,25 @@ LavaridgeTown_Text_HerbShopSign:
 	.string "POKéMON HERB SHOP\n"
 	.string "“Bitter taste--better cure!”$"
 
+
+LavaridgeTown_EventScript_OfferVolcanion::
+	goto_if_unset FLAG_BADGE04_GET, LavaridgeTown_EventScript_OfferVolcanionIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_VOLCANION, LavaridgeTown_EventScript_OfferVolcanionIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, LavaridgeTown_EventScript_GiveVolcanion
+	getcaughtmon SPECIES_VOLCANION
+	goto_if_eq VAR_RESULT, TRUE, LavaridgeTown_EventScript_OfferVolcanionIneligible
+	goto LavaridgeTown_EventScript_GiveVolcanion
+
+LavaridgeTown_EventScript_OfferVolcanionIneligible::
+	return
+
+LavaridgeTown_EventScript_GiveVolcanion::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_VOLCANION
+	givemon SPECIES_VOLCANION, 50
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_VOLCANION
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end

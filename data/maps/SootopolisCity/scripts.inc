@@ -744,6 +744,7 @@ SootopolisCity_EventScript_KiriLikeSeasonBornIn::
 	end
 
 SootopolisCity_EventScript_Woman2::
+	call SootopolisCity_EventScript_OfferKeldeo
 	lockall
 	applymovement LOCALID_SOOTOPOLIS_WOMAN_2, Common_Movement_FacePlayer
 	waitmovement 0
@@ -1698,3 +1699,25 @@ SootopolisCity_Text_DazzledByMentor:
 	.string "WALLACE: I'm sure that you will be\n"
 	.string "dazzled by my mentor's breathtakingly\l"
 	.string "elegant battle style.$"
+
+SootopolisCity_EventScript_OfferKeldeo::
+	goto_if_unset FLAG_BADGE08_GET, SootopolisCity_EventScript_OfferKeldeoIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_KELDEO, SootopolisCity_EventScript_OfferKeldeoIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, SootopolisCity_EventScript_GiveKeldeo
+	getcaughtmon SPECIES_KELDEO
+	goto_if_eq VAR_RESULT, TRUE, SootopolisCity_EventScript_OfferKeldeoIneligible
+	goto SootopolisCity_EventScript_GiveKeldeo
+
+SootopolisCity_EventScript_OfferKeldeoIneligible::
+	return
+
+SootopolisCity_EventScript_GiveKeldeo::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_KELDEO
+	givemon SPECIES_KELDEO, 50
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_KELDEO
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end

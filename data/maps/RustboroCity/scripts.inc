@@ -128,6 +128,7 @@ RustboroCity_Movement_ScientistLeave:
 	step_end
 
 RustboroCity_EventScript_FatMan::
+	call RustboroCity_EventScript_OfferTerrakion
 	lock
 	faceplayer
 	goto_if_set FLAG_DEVON_GOODS_STOLEN, RustboroCity_EventScript_FatManSawGrunt
@@ -1288,3 +1289,25 @@ RustboroCity_Text_YouCanHave2On2Battle:
 	.string "they'll both challenge you.\p"
 	.string "Don't you think it'd be cool if you\n"
 	.string "could beat two TRAINERS by yourself?$"
+
+RustboroCity_EventScript_OfferTerrakion::
+	goto_if_unset FLAG_BADGE01_GET, RustboroCity_EventScript_OfferTerrakionIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_TERRAKION, RustboroCity_EventScript_OfferTerrakionIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, RustboroCity_EventScript_GiveTerrakion
+	getcaughtmon SPECIES_TERRAKION
+	goto_if_eq VAR_RESULT, TRUE, RustboroCity_EventScript_OfferTerrakionIneligible
+	goto RustboroCity_EventScript_GiveTerrakion
+
+RustboroCity_EventScript_OfferTerrakionIneligible::
+	return
+
+RustboroCity_EventScript_GiveTerrakion::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_TERRAKION
+	givemon SPECIES_TERRAKION, 20
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_TERRAKION
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end

@@ -31,6 +31,7 @@ MauvilleCity_EventScript_Woman::
 	end
 
 MauvilleCity_EventScript_RichBoy::
+	call MauvilleCity_EventScript_OfferZapdos
 	msgbox MauvilleCity_Text_PokemonCanJumpYouOnBike, MSGBOX_NPC
 	end
 
@@ -662,3 +663,25 @@ MauvilleCity_Text_ExplainTV:
 
 MauvilleCity_Text_BeenCheckingOutTV:
 	.string "Hi, have you been checking out TVs?$"
+
+MauvilleCity_EventScript_OfferZapdos::
+	goto_if_unset FLAG_BADGE03_GET, MauvilleCity_EventScript_OfferZapdosIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_ZAPDOS, MauvilleCity_EventScript_OfferZapdosIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, MauvilleCity_EventScript_GiveZapdos
+	getcaughtmon SPECIES_ZAPDOS
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_EventScript_OfferZapdosIneligible
+	goto MauvilleCity_EventScript_GiveZapdos
+
+MauvilleCity_EventScript_OfferZapdosIneligible::
+	return
+
+MauvilleCity_EventScript_GiveZapdos::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_ZAPDOS
+	givemon SPECIES_ZAPDOS, 40
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_ZAPDOS
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end

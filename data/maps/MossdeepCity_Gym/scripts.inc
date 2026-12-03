@@ -96,10 +96,8 @@ MossdeepCity_Gym_EventScript_TateAndLizaDefeated::
 
 MossdeepCity_Gym_EventScript_GiveCalmMind2::
 	giveitem ITEM_TM_CALM_MIND
-	bufferspeciesname STR_VAR_1, SPECIES_HOOPA_CONFINED
-	givemon SPECIES_HOOPA_CONFINED, 60
-	call_if_ne VAR_RESULT, MON_CANT_GIVE, Common_EventScript_ReceivedGiftPokemon
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	msgbox MossdeepCity_Gym_Text_HoopaGiftOutside, MSGBOX_DEFAULT
 	msgbox MossdeepCity_Gym_Text_ExplainCalmMind, MSGBOX_DEFAULT
 	setflag FLAG_RECEIVED_TM_CALM_MIND
 	release
@@ -269,9 +267,6 @@ MossdeepCity_Gym_EventScript_Nicholas::
 MossdeepCity_Gym_EventScript_Kathleen::
 	trainerbattle_single TRAINER_KATHLEEN, MossdeepCity_Gym_Text_KathleenIntro, MossdeepCity_Gym_Text_KathleenDefeat
 	msgbox MossdeepCity_Gym_Text_KathleenPostBattle, MSGBOX_AUTOCLOSE
-	bufferspeciesname STR_VAR_1, SPECIES_BLACEPHALON
-	givemon SPECIES_BLACEPHALON, 30
-	call_if_ne VAR_RESULT, MON_CANT_GIVE, Common_EventScript_ReceivedGiftPokemon
 	end
 
 MossdeepCity_Gym_EventScript_GymGuide::
@@ -516,7 +511,7 @@ MossdeepCity_Gym_Text_KathleenDefeat:
 	.string "!!!!$"
 
 MossdeepCity_Gym_Text_KathleenPostBattle:
-	.string "..take....gift......clown...$"
+	.string "..gift...\nask the boy south of the CITY sign...$"
 
 MossdeepCity_Gym_Text_CliffordIntro:
 	.string "I may be past my prime, but I suggest\n"
@@ -656,3 +651,7 @@ MossdeepCity_Gym_Text_TateAndLizaRematchNeedTwoMons:
 	.string "LIZA: You brought just one POKéMON!\p"
 	.string "TATE: We need you to bring at least…\n"
 	.string "LIZA: Two POKéMON when you come back.$"
+
+MossdeepCity_Gym_Text_HoopaGiftOutside:
+	.string "Talk to the SPACE CENTER scientist\n"
+	.string "for a special Pokémon gift.$"

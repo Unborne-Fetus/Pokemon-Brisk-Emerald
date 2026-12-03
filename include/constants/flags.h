@@ -1229,16 +1229,16 @@
 #define FLAG_ITEM_SAFARI_ZONE_NORTH_EAST_NUGGET                     0x491
 #define FLAG_ITEM_SAFARI_ZONE_SOUTH_EAST_BIG_PEARL                  0x492
 
-#define FLAG_UNUSED_0x493                                           0x493 // Unused Flag
-#define FLAG_UNUSED_0x494                                           0x494 // Unused Flag
-#define FLAG_UNUSED_0x495                                           0x495 // Unused Flag
-#define FLAG_UNUSED_0x496                                           0x496 // Unused Flag
-#define FLAG_UNUSED_0x497                                           0x497 // Unused Flag
-#define FLAG_UNUSED_0x498                                           0x498 // Unused Flag
-#define FLAG_UNUSED_0x499                                           0x499 // Unused Flag
-#define FLAG_UNUSED_0x49A                                           0x49A // Unused Flag
-#define FLAG_UNUSED_0x49B                                           0x49B // Unused Flag
-#define FLAG_UNUSED_0x49C                                           0x49C // Unused Flag
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_TERRAKION                        0x493
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_VIRIZION                         0x494
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_ZAPDOS                           0x495
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_VOLCANION                        0x496
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_REGIGIGAS                        0x497
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_TORNADUS                         0x498
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_HOOPA_CONFINED                   0x499
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_KELDEO                           0x49A
+#define FLAG_CLAIMED_BRISK_GYM_GIFT_BLACEPHALON                      0x49B
+#define FLAG_BRISK_TOWN_GIFT_RULES_FROM_START                        0x49C
 #define FLAG_UNUSED_0x49D                                           0x49D // Unused Flag
 #define FLAG_UNUSED_0x49E                                           0x49E // Unused Flag
 #define FLAG_UNUSED_0x49F                                           0x49F // Unused Flag

@@ -27,6 +27,79 @@ ENAMORUS WO_CHIEN CHIEN_PAO TING_LU CHI_YU KORAIDON MIRAIDON OKIDOGI MUNKIDORI
 FEZANDIPITI OGERPON TERAPAGOS PECHARUNT""".split()
 
 
+# These nine gifts used to be handed out by Hoenn Gym NPCs. The authored label
+# and actual NPC hook are both checked, so dead/unreachable gift labels fail.
+TOWN_GIFTS = {
+    'TERRAKION': ('RustboroCity', 'FatMan', 20, 'FLAG_BADGE01_GET', 'man north of Devon Corp.; Stone Badge'),
+    'VIRIZION': ('DewfordTown', 'Woman', 30, 'FLAG_BADGE02_GET', 'woman west of the pier; Knuckle Badge'),
+    'ZAPDOS': ('MauvilleCity', 'RichBoy', 40, 'FLAG_BADGE03_GET', 'boy north of the Poké Mart; Dynamo Badge'),
+    'VOLCANION': ('LavaridgeTown', 'HotSpringsOldWoman1', 50, 'FLAG_BADGE04_GET', 'woman in the hot springs; Heat Badge'),
+    'REGIGIGAS': ('PetalburgCity', 'Gentleman', 50, 'FLAG_BADGE05_GET', 'gentleman east of the Gym; Balance Badge and valid Enigma Berry e-Reader data'),
+    'TORNADUS': ('FortreeCity', 'OldMan', 50, 'FLAG_BADGE06_GET', 'elder southeast of the Pokémon Center; Feather Badge'),
+    'HOOPA_CONFINED': ('MossdeepCity_SpaceCenter_1F', 'Scientist', 60, 'FLAG_BADGE07_GET', 'Space Center scientist; Mind Badge'),
+    'KELDEO': ('SootopolisCity', 'Woman2', 50, 'FLAG_BADGE08_GET', 'woman east of the Pokémon Center; Rain Badge'),
+    'BLACEPHALON': ('MossdeepCity', 'NinjaBoy', 30, 'TRAINER_KATHLEEN', 'boy south of the city sign; defeat Kathleen in the Gym'),
+}
+
+
+def check_town_gifts(layouts, maps):
+    errors = []
+    locations = {data['name']: data for data in maps.values()}
+    scripts = {name: path.read_text() for name in locations
+               if (path := ROOT / 'data/maps' / name / 'scripts.inc').exists()}
+    flags = (ROOT / 'include/constants/flags.h').read_text()
+    assigned = set()
+    if not re.search(r'^#define FLAG_BRISK_TOWN_GIFT_RULES_FROM_START\s+0x49C\b', flags, re.M):
+        errors.append('Missing permanent marker for new saves using town-gift rules')
+    intro = scripts['InsideOfTruck'].partition('InsideOfTruck_EventScript_SetIntroFlags::')[2]
+    if 'setflag FLAG_BRISK_TOWN_GIFT_RULES_FROM_START' not in intro.split('\n\tend', 1)[0]:
+        errors.append('New-game intro does not enable town-gift rules for fresh saves')
+    for species, (name, npc, level, gate, _) in TOWN_GIFTS.items():
+        label = name + '_EventScript_'
+        suffix = species.removesuffix('_CONFINED').title()
+        actual = [(m, int(lv)) for m, text in scripts.items()
+                  for lv in re.findall(rf'^\s*givemon SPECIES_{species}, (\d+)\b', text, re.M)]
+        if actual != [(name, level)]:
+            errors.append(f'{species}: expected one level-{level} gift at {name}, found {actual}')
+        hook = label + npc
+        offer, give = label + 'Offer' + suffix, label + 'Give' + suffix
+        flag = 'FLAG_CLAIMED_BRISK_GYM_GIFT_' + species
+        slot = re.search(rf'^#define {flag}\s+(0x[0-9A-F]+)', flags, re.M)
+        if slot is None or slot[1] in assigned:
+            errors.append(f'{species}: missing or shared permanent claim flag')
+        else:
+            assigned.add(slot[1])
+        objs = [obj for obj in locations[name]['object_events'] if obj['script'] == hook]
+        local_tiles = reachable(locations[name], layouts, maps)
+        if len(objs) != 1 or not any(
+            (objs[0]['x'] + dx, objs[0]['y'] + dy) in local_tiles
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
+        ):
+            errors.append(f'{species}: gift NPC does not have one reachable placement')
+        text = scripts.get(name, '')
+        if f'{hook}::\n\tcall {offer}\n' not in text:
+            errors.append(f'{species}: no gift call from {hook}')
+        offer_text = text.partition(f'{offer}::\n')[2].partition(f'{offer}Ineligible::')[0]
+        gate_cmd = 'goto_if_not_defeated' if gate.startswith('TRAINER_') else 'goto_if_unset'
+        guards = (f'{gate_cmd} {gate}, {offer}Ineligible', f'goto_if_set {flag}, {offer}Ineligible',
+                  f'goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, {give}',
+                  f'getcaughtmon SPECIES_{species}', f'goto_if_eq VAR_RESULT, TRUE, {offer}Ineligible',
+                  f'goto {give}')
+        if not all(guard in offer_text for guard in guards):
+            errors.append(f'{species}: missing original progression gate or repeat-gift guard')
+        if species == 'REGIGIGAS' and ('specialvar VAR_RESULT, IsEnigmaBerryValid' not in offer_text
+                                      or f'goto_if_eq VAR_RESULT, FALSE, {offer}Ineligible' not in offer_text):
+            errors.append('REGIGIGAS: no Enigma Berry card prerequisite')
+        delivery = text.partition(f'{give}::\n')[2].split('\n\tend', 1)[0]
+        required = (f'givemon SPECIES_{species}, {level}',
+                    'goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon',
+                    f'setflag {flag}', 'call Common_EventScript_ReceivedGiftPokemon')
+        positions = [delivery.find(cmd) for cmd in required]
+        if min(positions) < 0 or positions != sorted(positions):
+            errors.append(f'{species}: claim must be recorded only after successful delivery')
+    return errors
+
+
 def family(species):
     return next((name for name in sorted(LEGENDS, key=len, reverse=True)
                  if species == name or species.startswith(name + '_')), None)
@@ -82,7 +155,7 @@ def main():
     args = parser.parse_args()
     layouts, maps = load_maps()
     sources = defaultdict(set)
-    errors = []
+    errors = check_town_gifts(layouts, maps)
     checked = 0
     globals_text = (ROOT / 'data/brisk_static_legendaries.inc').read_text()
     macro = re.compile(r'brisk_static_legendary\s+(\w+),\s*SPECIES_(\w+),\s*\d+,\s*(\w+)')
@@ -102,7 +175,12 @@ def main():
         # Vanilla event battles and trainer/gift rewards, including ship rooms.
         for species in re.findall(r'\b(?:givemon|setwildbattle|seteventmon)\s+SPECIES_(\w+)', text):
             if family(species):
-                if name == 'OrangeCity' and species in ('GUZZLORD', 'NECROZMA'):
+                if species in TOWN_GIFTS and name == TOWN_GIFTS[species][0]:
+                    _, _, level, _, detail = TOWN_GIFTS[species]
+                    sources[family(species)].add(f'{name} (gift, level {level}; {detail})')
+                elif '_Gym' in name:
+                    errors.append(f'{name}: legendary/mythical/Ultra Beast acquisition remains inside a Gym: {species}')
+                elif name == 'OrangeCity' and species in ('GUZZLORD', 'NECROZMA'):
                     trainer = 'Tankerson' if species == 'GUZZLORD' else 'Hooded Figure'
                     sources[family(species)].add(f'OrangeCity (Kaizo only; {trainer} reward after victory, level 70)')
                 else:
@@ -112,6 +190,8 @@ def main():
             if not entry or not family(entry[0]):
                 continue
             species, flag = entry
+            if '_Gym' in name:
+                errors.append(f'{name}: static legendary/mythical/Ultra Beast remains inside a Gym: {species}')
             expected_gfx = 'OBJ_EVENT_GFX_SPECIES(' + species + ')'
             if obj['graphics_id'] not in (expected_gfx, 'OBJ_EVENT_GFX_' + species):
                 errors.append(f'{name}: {species} sprite disagrees with encounter script')
@@ -179,12 +259,13 @@ def main():
         lines = ['# Legendary acquisition routes', '',
                  'Default, unrandomized Brisk. Includes mythicals and Ultra Beasts. Story, badge, puzzle and HM requirements still apply. Evolution routes use Brisk methods, not the original games\' methods.', '',
                  'Tapu Fini moved from Seafloor Cavern to Route 143; Tapu Bulu from Route 123 to Route 145; Tapu Koko from New Mauville to Route 146. Their original permanent caught flags are retained.', '',
+                 'The nine former Hoenn Gym Pokémon gifts are now outside the Gyms. Gym TMs, Norman’s Enigma Berry, and Kathleen’s battle stay in place. Existing saves record no independent redemption flag for these old gifts. An upgraded save with the species registered as caught will not receive another gift, even if it was obtained by trading; old randomized gifts may not be identifiable. On a new save, trades do not block the gift. Each new claim has a permanent flag; a failed delivery with both party and PC full can be retried.', '',
                  'The static-map checker verifies floor collision, access from map entrances, interaction elevation, matching sprites/flags, both Sky Pillar layouts, acquisition source coverage, and the Mystic Ticket ferry repair. Story-controlled native encounters retain their original scripts; this audit does not simulate every story/HM puzzle.', '',
                  '| Pokémon | Acquisition route |', '| --- | --- |']
         for species in LEGENDS:
             lines.append('| ' + species.replace('_', ' ').title() + ' | ' + '; '.join(sorted(sources[species])) + ' |')
         (ROOT / 'docs/brisk/legendary-locations.md').write_text('\n'.join(lines) + '\n')
-    print(f'PASS: {checked} repeatable legendary/mythical/Ultra Beast objects have accessible tiles; {len(LEGENDS)} species have acquisition sources; three unique Orange Islands relocations.')
+    print(f'PASS: {checked} repeatable legendary/mythical/Ultra Beast objects have accessible tiles; {len(LEGENDS)} species have acquisition sources; three unique Orange Islands relocations; {len(TOWN_GIFTS)} gated former Gym gifts verified outside.')
 
 
 if __name__ == '__main__':

@@ -33,6 +33,7 @@ FortreeCity_EventScript_Girl::
 	end
 
 FortreeCity_EventScript_OldMan::
+	call FortreeCity_EventScript_OfferTornadus
 	msgbox FortreeCity_Text_EveryoneHealthyAndLively, MSGBOX_NPC
 	end
 
@@ -154,3 +155,25 @@ FortreeCity_Text_GymSign:
 	.string "“The bird user taking flight into\n"
 	.string "the world.”$"
 
+
+FortreeCity_EventScript_OfferTornadus::
+	goto_if_unset FLAG_BADGE06_GET, FortreeCity_EventScript_OfferTornadusIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_TORNADUS, FortreeCity_EventScript_OfferTornadusIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, FortreeCity_EventScript_GiveTornadus
+	getcaughtmon SPECIES_TORNADUS
+	goto_if_eq VAR_RESULT, TRUE, FortreeCity_EventScript_OfferTornadusIneligible
+	goto FortreeCity_EventScript_GiveTornadus
+
+FortreeCity_EventScript_OfferTornadusIneligible::
+	return
+
+FortreeCity_EventScript_GiveTornadus::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_TORNADUS
+	givemon SPECIES_TORNADUS, 50
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_TORNADUS
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end

@@ -226,6 +226,7 @@ PetalburgCity_EventScript_CitySign::
 	end
 
 PetalburgCity_EventScript_Gentleman::
+	call PetalburgCity_EventScript_OfferRegigigas
 	msgbox PetalburgCity_Text_FullPartyExplanation, MSGBOX_NPC
 	end
 
@@ -758,3 +759,27 @@ PetalburgCity_Text_ImLookingForTalentedTrainers:
 	.string "I'm roaming the land in search of\n"
 	.string "talented TRAINERS.\p"
 	.string "I'm sorry to have taken your time.$"
+
+PetalburgCity_EventScript_OfferRegigigas::
+	goto_if_unset FLAG_BADGE05_GET, PetalburgCity_EventScript_OfferRegigigasIneligible
+	specialvar VAR_RESULT, IsEnigmaBerryValid
+	goto_if_eq VAR_RESULT, FALSE, PetalburgCity_EventScript_OfferRegigigasIneligible
+	goto_if_set FLAG_CLAIMED_BRISK_GYM_GIFT_REGIGIGAS, PetalburgCity_EventScript_OfferRegigigasIneligible
+	goto_if_set FLAG_BRISK_TOWN_GIFT_RULES_FROM_START, PetalburgCity_EventScript_GiveRegigigas
+	getcaughtmon SPECIES_REGIGIGAS
+	goto_if_eq VAR_RESULT, TRUE, PetalburgCity_EventScript_OfferRegigigasIneligible
+	goto PetalburgCity_EventScript_GiveRegigigas
+
+PetalburgCity_EventScript_OfferRegigigasIneligible::
+	return
+
+PetalburgCity_EventScript_GiveRegigigas::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, SPECIES_REGIGIGAS
+	givemon SPECIES_REGIGIGAS, 50
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, Common_EventScript_NoMoreRoomForPokemon
+	setflag FLAG_CLAIMED_BRISK_GYM_GIFT_REGIGIGAS
+	call Common_EventScript_ReceivedGiftPokemon
+	release
+	end
