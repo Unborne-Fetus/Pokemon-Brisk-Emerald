@@ -5,6 +5,7 @@
 #include "gba/flash_internal.h"
 #include "fieldmap.h"
 #include "save.h"
+#include "brisk_save_validation.h"
 #include "task.h"
 #include "decompress.h"
 #include "load_save.h"
@@ -526,10 +527,9 @@ static u8 CopySaveSlotData(u16 sectorId, struct SaveSectorLocation *locations)
         ReadFlashSector(i + slotOffset, gReadWriteSector);
 
         id = gReadWriteSector->id;
-        if (id >= NUM_SECTORS_PER_SLOT)
+        if (id >= NUM_SECTORS_PER_SLOT || gReadWriteSector->counter != gSaveCounter
+         || gReadWriteSector->signature != SECTOR_SIGNATURE)
             continue;
-        if (id == 0)
-            gLastWrittenSector = i;
 
         copySize = locations[id].size;
         checksumValid = IsSaveSectorChecksumValidForSize(gReadWriteSector, copySize);
@@ -547,8 +547,10 @@ static u8 CopySaveSlotData(u16 sectorId, struct SaveSectorLocation *locations)
             }
         }
 
-        if (gReadWriteSector->signature == SECTOR_SIGNATURE && checksumValid)
+        if (checksumValid)
         {
+            if (id == 0)
+                gLastWrittenSector = i;
             memset(locations[id].data, 0, locations[id].size);
             memcpy(locations[id].data, gReadWriteSector->data, copySize);
             CopyToSaveBlock3(id, gReadWriteSector);
@@ -561,9 +563,8 @@ static u8 CopySaveSlotData(u16 sectorId, struct SaveSectorLocation *locations)
 static u8 GetSaveValidStatus(const struct SaveSectorLocation *locations)
 {
     u16 i;
-    u32 saveSlot1Counter = 0;
-    u32 saveSlot2Counter = 0;
-    u32 validSectorFlags = 0;
+    struct BriskSaveSlotValidation slot1 = {0};
+    struct BriskSaveSlotValidation slot2 = {0};
     bool8 signatureValid = FALSE;
     u8 saveSlot1Status;
     u8 saveSlot2Status;
@@ -587,15 +588,14 @@ static u8 GetSaveValidStatus(const struct SaveSectorLocation *locations)
 
             if (checksumValid)
             {
-                saveSlot1Counter = gReadWriteSector->counter;
-                validSectorFlags |= 1 << id;
+                BriskRecordSaveSector(&slot1, id, gReadWriteSector->counter, 0);
             }
         }
     }
 
     if (signatureValid)
     {
-        if (validSectorFlags == (1 << NUM_SECTORS_PER_SLOT) - 1)
+        if (BriskSaveSlotComplete(&slot1))
             saveSlot1Status = SAVE_STATUS_OK;
         else
             saveSlot1Status = SAVE_STATUS_ERROR;
@@ -606,7 +606,6 @@ static u8 GetSaveValidStatus(const struct SaveSectorLocation *locations)
         saveSlot1Status = SAVE_STATUS_EMPTY;
     }
 
-    validSectorFlags = 0;
     signatureValid = FALSE;
 
     // Check save slot 2
@@ -628,15 +627,14 @@ static u8 GetSaveValidStatus(const struct SaveSectorLocation *locations)
 
             if (checksumValid)
             {
-                saveSlot2Counter = gReadWriteSector->counter;
-                validSectorFlags |= 1 << id;
+                BriskRecordSaveSector(&slot2, id, gReadWriteSector->counter, 1);
             }
         }
     }
 
     if (signatureValid)
     {
-        if (validSectorFlags == (1 << NUM_SECTORS_PER_SLOT) - 1)
+        if (BriskSaveSlotComplete(&slot2))
             saveSlot2Status = SAVE_STATUS_OK;
         else
             saveSlot2Status = SAVE_STATUS_ERROR;
@@ -649,20 +647,20 @@ static u8 GetSaveValidStatus(const struct SaveSectorLocation *locations)
 
     if (saveSlot1Status == SAVE_STATUS_OK && saveSlot2Status == SAVE_STATUS_OK)
     {
-        if ((saveSlot1Counter == -1 && saveSlot2Counter ==  0)
-         || (saveSlot1Counter ==  0 && saveSlot2Counter == -1))
+        if ((slot1.counter == -1 && slot2.counter ==  0)
+         || (slot1.counter ==  0 && slot2.counter == -1))
         {
-            if ((unsigned)(saveSlot1Counter + 1) < (unsigned)(saveSlot2Counter + 1))
-                gSaveCounter = saveSlot2Counter;
+            if ((unsigned)(slot1.counter + 1) < (unsigned)(slot2.counter + 1))
+                gSaveCounter = slot2.counter;
             else
-                gSaveCounter = saveSlot1Counter;
+                gSaveCounter = slot1.counter;
         }
         else
         {
-            if (saveSlot1Counter < saveSlot2Counter)
-                gSaveCounter = saveSlot2Counter;
+            if (slot1.counter < slot2.counter)
+                gSaveCounter = slot2.counter;
             else
-                gSaveCounter = saveSlot1Counter;
+                gSaveCounter = slot1.counter;
         }
         return SAVE_STATUS_OK;
     }
@@ -671,7 +669,7 @@ static u8 GetSaveValidStatus(const struct SaveSectorLocation *locations)
 
     if (saveSlot1Status == SAVE_STATUS_OK)
     {
-        gSaveCounter = saveSlot1Counter;
+        gSaveCounter = slot1.counter;
         if (saveSlot2Status == SAVE_STATUS_ERROR)
             return SAVE_STATUS_ERROR; // Slot 2 errored
         return SAVE_STATUS_OK; // Slot 1 is OK, slot 2 is empty
@@ -679,7 +677,7 @@ static u8 GetSaveValidStatus(const struct SaveSectorLocation *locations)
 
     if (saveSlot2Status == SAVE_STATUS_OK)
     {
-        gSaveCounter = saveSlot2Counter;
+        gSaveCounter = slot2.counter;
         if (saveSlot1Status == SAVE_STATUS_ERROR)
             return SAVE_STATUS_ERROR; // Slot 1 errored
         return SAVE_STATUS_OK; // Slot 2 is OK, slot 1 is empty
