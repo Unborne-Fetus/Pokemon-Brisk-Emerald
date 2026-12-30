@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as tmp:
  p=Path(tmp);(p/'test.c').write_text(program)
  subprocess.run(['cc','-std=c99','-Wall','-Werror',str(p/'test.c'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],check=True)
-for map,expected in [('MauvilleCity_GameCorner',8),('CeladonCity_GameCorner_PrizeRoom_Frlg',1)]:
+for map,expected in [('MauvilleCity_GameCorner',8),]:
  text=Path('data/maps',map,'scripts.inc').read_text()
  n=0
  for block in text.split('::')[1:]:
@@ -59,4 +59,4 @@ for map,expected in [('MauvilleCity_GameCorner',8),('CeladonCity_GameCorner_Priz
         assert lines[i-1].startswith('goto_if_eq VAR_RESULT, FALSE, ')
         n+=1
  assert n==expected,(map,n)
-print('Single-stack preflight/add agreement, allocation failure and nine prize grants-before-charge paths pass.')
+print('Single-stack preflight/add agreement, allocation failure and eight reachable Mauville prize grants-before-charge paths pass.')

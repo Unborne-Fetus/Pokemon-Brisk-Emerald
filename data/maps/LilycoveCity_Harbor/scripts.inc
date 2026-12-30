@@ -10,7 +10,11 @@ LilycoveCity_Harbor_EventScript_FerryAttendant::
 	lock
 	faceplayer
 	goto_if_unset FLAG_SYS_GAME_CLEAR, LilycoveCity_Harbor_EventScript_FerryUnavailable
-	call_if_set FLAG_ENABLE_SHIP_NAVEL_ROCK, LilycoveCity_Harbor_EventScript_RecoverMysticTicket
+	call_if_set FLAG_RECEIVED_SS_TICKET, BriskFerry_EventScript_RecoverSSTicket
+	call_if_set FLAG_ENABLE_SHIP_SOUTHERN_ISLAND, BriskFerry_EventScript_RecoverEonTicket
+	call_if_set FLAG_ENABLE_SHIP_BIRTH_ISLAND, BriskFerry_EventScript_RecoverAuroraTicket
+	call_if_set FLAG_ENABLE_SHIP_FARAWAY_ISLAND, BriskFerry_EventScript_RecoverOldSeaMap
+	call_if_set FLAG_ENABLE_SHIP_NAVEL_ROCK, BriskFerry_EventScript_RecoverMysticTicket
 	call LilycoveCity_Harbor_EventScript_GetEonTicketState
 	call LilycoveCity_Harbor_EventScript_GetAuroraTicketState
 	call LilycoveCity_Harbor_EventScript_GetOldSeaMapState
@@ -97,6 +101,48 @@ LilycoveCity_Harbor_EventScript_GoToBattleFrontier::
 	release
 	end
 
+@ Retry already-earned ferry tickets if a one-time grant failed.
+@ A stored ticket is not missing; never duplicate it.
+BriskFerry_EventScript_RecoverSSTicket::
+	checkitem ITEM_SS_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	checkpcitem ITEM_SS_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	giveitem ITEM_SS_TICKET
+	return
+
+BriskFerry_EventScript_RecoverEonTicket::
+	checkitem ITEM_EON_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	checkpcitem ITEM_EON_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	giveitem ITEM_EON_TICKET
+	return
+
+BriskFerry_EventScript_RecoverAuroraTicket::
+	checkitem ITEM_AURORA_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	checkpcitem ITEM_AURORA_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	giveitem ITEM_AURORA_TICKET
+	return
+
+BriskFerry_EventScript_RecoverOldSeaMap::
+	checkitem ITEM_OLD_SEA_MAP
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	checkpcitem ITEM_OLD_SEA_MAP
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	giveitem ITEM_OLD_SEA_MAP
+	return
+
+BriskFerry_EventScript_RecoverMysticTicket::
+	checkitem ITEM_MYSTIC_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	checkpcitem ITEM_MYSTIC_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	giveitem ITEM_MYSTIC_TICKET
+	return
+
 LilycoveCity_Harbor_EventScript_GetEonTicketState::
 	setvar VAR_TEMP_E, 0
 	goto_if_unset FLAG_ENABLE_SHIP_SOUTHERN_ISLAND, Common_EventScript_NopReturn
@@ -125,16 +171,6 @@ LilycoveCity_Harbor_EventScript_GetOldSeaMapState::
 	setvar VAR_TEMP_C, 1
 	goto_if_set FLAG_SHOWN_OLD_SEA_MAP, Common_EventScript_NopReturn
 	setvar VAR_TEMP_C, 2
-	return
-
-@ Catching Rayquaza grants the ferry entitlement even when storage is full.
-@ Retry an already-earned, missing ticket; never duplicate one in the PC.
-LilycoveCity_Harbor_EventScript_RecoverMysticTicket::
-	checkitem ITEM_MYSTIC_TICKET
-	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
-	checkpcitem ITEM_MYSTIC_TICKET
-	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
-	giveitem ITEM_MYSTIC_TICKET
 	return
 
 LilycoveCity_Harbor_EventScript_GetMysticTicketState::
