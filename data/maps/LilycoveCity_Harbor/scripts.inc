@@ -10,6 +10,7 @@ LilycoveCity_Harbor_EventScript_FerryAttendant::
 	lock
 	faceplayer
 	goto_if_unset FLAG_SYS_GAME_CLEAR, LilycoveCity_Harbor_EventScript_FerryUnavailable
+	call_if_set FLAG_ENABLE_SHIP_NAVEL_ROCK, LilycoveCity_Harbor_EventScript_RecoverMysticTicket
 	call LilycoveCity_Harbor_EventScript_GetEonTicketState
 	call LilycoveCity_Harbor_EventScript_GetAuroraTicketState
 	call LilycoveCity_Harbor_EventScript_GetOldSeaMapState
@@ -124,6 +125,16 @@ LilycoveCity_Harbor_EventScript_GetOldSeaMapState::
 	setvar VAR_TEMP_C, 1
 	goto_if_set FLAG_SHOWN_OLD_SEA_MAP, Common_EventScript_NopReturn
 	setvar VAR_TEMP_C, 2
+	return
+
+@ Catching Rayquaza grants the ferry entitlement even when storage is full.
+@ Retry an already-earned, missing ticket; never duplicate one in the PC.
+LilycoveCity_Harbor_EventScript_RecoverMysticTicket::
+	checkitem ITEM_MYSTIC_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	checkpcitem ITEM_MYSTIC_TICKET
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	giveitem ITEM_MYSTIC_TICKET
 	return
 
 LilycoveCity_Harbor_EventScript_GetMysticTicketState::

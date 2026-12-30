@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "event_data.h"
 #include "item_menu.h"
+#include "item.h"
 #include "pokemon.h"
 #include "test/overworld_script.h"
 #include "test/test.h"
@@ -162,4 +163,38 @@ TEST("Items are correctly sorted and compacted in the bag")
     EXPECT_EQ(pocket->itemSlots[4].itemId, ITEM_NONE);
     EXPECT_EQ(pocket->itemSlots[5].itemId, ITEM_NONE);
     EXPECT_EQ(pocket->itemSlots[6].itemId, ITEM_NONE);
+}
+
+TEST("Brisk bag removes the exact requested count across multiple stacks")
+{
+    struct BagPocket *pocket = &gBagPockets[POCKET_ITEMS];
+    struct ItemSlot scratch[BAG_ITEMS_COUNT], *original = pocket->itemSlots;
+    memset(scratch, 0, sizeof(scratch));
+    pocket->itemSlots = scratch;
+    for (u32 i = 0; i < pocket->capacity; i++)
+        BagPocket_SetSlotItemIdAndCount(pocket, i, ITEM_NONE, 0);
+    BagPocket_SetSlotItemIdAndCount(pocket, 0, ITEM_POTION, 3);
+    BagPocket_SetSlotItemIdAndCount(pocket, 1, ITEM_NUGGET, 2);
+    BagPocket_SetSlotItemIdAndCount(pocket, 2, ITEM_POTION, 10);
+
+    bool32 success = RemoveBagItem(ITEM_POTION, 5);
+    u32 left = CountTotalItemQuantityInBag(ITEM_POTION);
+    bool32 compact = BagPocket_GetSlotData(pocket, 0).itemId == ITEM_NUGGET
+                  && BagPocket_GetSlotData(pocket, 1).itemId == ITEM_POTION
+                  && BagPocket_GetSlotData(pocket, 2).itemId == ITEM_NONE;
+    bool32 insufficient = RemoveBagItem(ITEM_POTION, 9);
+    u32 unchanged = CountTotalItemQuantityInBag(ITEM_POTION);
+    bool32 exact = RemoveBagItem(ITEM_POTION, 8);
+    u32 finalCount = CountTotalItemQuantityInBag(ITEM_POTION);
+    u32 nuggets = CountTotalItemQuantityInBag(ITEM_NUGGET);
+    pocket->itemSlots = original;
+
+    EXPECT(success);
+    EXPECT_EQ(left, 8);
+    EXPECT(compact);
+    EXPECT(!insufficient);
+    EXPECT_EQ(unchanged, 8);
+    EXPECT(exact);
+    EXPECT_EQ(finalCount, 0);
+    EXPECT_EQ(nuggets, 2);
 }

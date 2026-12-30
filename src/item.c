@@ -365,24 +365,36 @@ static bool32 NONNULL BagPocket_RemoveItem(struct BagPocket *pocket, enum Item i
 {
     u32 itemLookupIndex, itemRemoveIndex = 0, totalQuantity = 0;
     struct ItemSlot tempItem;
-    u16 *tempPocketSlotQuantities = AllocZeroed(sizeof(u16) * pocket->capacity);
+    bool32 compact = FALSE;
+    u16 *tempPocketSlotQuantities;
+
+    if (count == 0)
+        return TRUE;
+    tempPocketSlotQuantities = AllocZeroed(sizeof(u16) * pocket->capacity);
+    if (tempPocketSlotQuantities == NULL)
+        return FALSE;
 
     for (itemLookupIndex = 0; itemLookupIndex < pocket->capacity && totalQuantity < count; itemLookupIndex++)
     {
         tempItem = BagPocket_GetSlotData(pocket, itemLookupIndex);
-        if (tempItem.itemId == itemId)
+        if (tempItem.itemId == itemId && tempItem.quantity != 0)
         {
-            // Index for the next loop - where we should start removing items
+            u32 removed = min(tempItem.quantity, count - totalQuantity);
+            u16 remaining = tempItem.quantity - removed;
+
             if (!itemRemoveIndex)
                 itemRemoveIndex = itemLookupIndex + 1;
 
-            // Gather quantities (+ 1 to tempPocketSlotQuantities so that even if setting to 0 we know which indices to target)
-            totalQuantity += tempItem.quantity;
-            tempPocketSlotQuantities[itemLookupIndex] = (tempItem.quantity <= count ? 0 : tempItem.quantity - count) + 1;
+            // Plan only the outstanding quantity. Do not write until every
+            // requested item has been found across all matching stacks.
+            totalQuantity += removed;
+            tempPocketSlotQuantities[itemLookupIndex] = remaining + 1;
+            if (remaining == 0)
+                compact = TRUE;
         }
     }
 
-    if (totalQuantity >= count) // We have enough of the item
+    if (totalQuantity == count)
     {
         if (CurMapIsSecretBase() == TRUE)
         {
@@ -390,19 +402,17 @@ static bool32 NONNULL BagPocket_RemoveItem(struct BagPocket *pocket, enum Item i
             VarSet(VAR_SECRET_BASE_LAST_ITEM_USED, itemId);
         }
 
-        // Update the quantities correctly with the items removed
         for (--itemRemoveIndex; itemRemoveIndex < itemLookupIndex; itemRemoveIndex++)
         {
             if (tempPocketSlotQuantities[itemRemoveIndex] > 0)
                 BagPocket_SetSlotItemIdAndCount(pocket, itemRemoveIndex, itemId, tempPocketSlotQuantities[itemRemoveIndex] - 1);
         }
+        if (compact)
+            BagPocket_CompactItems(pocket);
     }
 
-    if (totalQuantity == count)
-        BagPocket_CompactItems(pocket);
-
     Free(tempPocketSlotQuantities);
-    return totalQuantity >= count;
+    return totalQuantity == count;
 }
 
 bool32 RemoveBagItem(enum Item itemId, u16 count)

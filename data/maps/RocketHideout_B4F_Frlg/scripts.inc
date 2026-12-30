@@ -2,7 +2,31 @@
 
 RocketHideout_B4F_Frlg_MapScripts::
 	map_script MAP_SCRIPT_ON_LOAD, RocketHideout_B4F_OnLoad
+	map_script MAP_SCRIPT_ON_TRANSITION, RocketHideout_B4F_OnTransition
 	.byte 0
+
+@ Recover older saves where picking up a key while both bag and PC storage
+@ were full hid it permanently. A defeated source trainer must have earned it.
+RocketHideout_B4F_OnTransition::
+	call_if_defeated TRAINER_BOSS_GIOVANNI, RocketHideout_B4F_EventScript_RecoverSilphScope
+	call_if_defeated TRAINER_TEAM_ROCKET_GRUNT_18, RocketHideout_B4F_EventScript_RecoverLiftKey
+	end
+
+RocketHideout_B4F_EventScript_RecoverSilphScope::
+	checkitem ITEM_SILPH_SCOPE
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	checkpcitem ITEM_SILPH_SCOPE
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	clearflag FLAG_HIDE_SILPH_SCOPE
+	return
+
+RocketHideout_B4F_EventScript_RecoverLiftKey::
+	checkitem ITEM_LIFT_KEY
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	checkpcitem ITEM_LIFT_KEY
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_NopReturn
+	clearflag FLAG_HIDE_LIFT_KEY
+	return
 
 RocketHideout_B4F_OnLoad::
 	setvar NUM_DOOR_GRUNTS_DEFEATED, 0
@@ -39,9 +63,14 @@ RocketHideout_B4F_EventScript_Giovanni::
 RocketHideout_B4F_EventScript_SilphScope::
 	lock
 	faceplayer
-	removeobject LOCALID_SILPH_SCOPE
+	checkitem ITEM_SILPH_SCOPE
+	goto_if_eq VAR_RESULT, TRUE, RocketHideout_B4F_EventScript_SilphScopeCollected
+	checkpcitem ITEM_SILPH_SCOPE
+	goto_if_eq VAR_RESULT, TRUE, RocketHideout_B4F_EventScript_SilphScopeCollected
 	giveitem ITEM_SILPH_SCOPE
 	goto_if_eq VAR_RESULT, FALSE, EventScript_BagIsFull
+RocketHideout_B4F_EventScript_SilphScopeCollected::
+	removeobject LOCALID_SILPH_SCOPE
 	release
 	end
 
@@ -61,10 +90,15 @@ RocketHideout_B4F_EventScript_DefeatedGrunt1::
 RocketHideout_B4F_EventScript_LiftKey::
 	lock
 	faceplayer
-	setflag FLAG_CAN_USE_ROCKET_HIDEOUT_LIFT
-	removeobject LOCALID_LIFT_KEY
+	checkitem ITEM_LIFT_KEY
+	goto_if_eq VAR_RESULT, TRUE, RocketHideout_B4F_EventScript_LiftKeyCollected
+	checkpcitem ITEM_LIFT_KEY
+	goto_if_eq VAR_RESULT, TRUE, RocketHideout_B4F_EventScript_LiftKeyCollected
 	giveitem ITEM_LIFT_KEY
 	goto_if_eq VAR_RESULT, FALSE, EventScript_BagIsFull
+RocketHideout_B4F_EventScript_LiftKeyCollected::
+	setflag FLAG_CAN_USE_ROCKET_HIDEOUT_LIFT
+	removeobject LOCALID_LIFT_KEY
 	release
 	end
 

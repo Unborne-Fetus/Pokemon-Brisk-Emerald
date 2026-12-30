@@ -18,6 +18,10 @@ jobs:
           cc -std=c99 -Wall -Werror -Iinclude tools/brisk/test_save_slot_generation.c -o /tmp/brisk-save-test
           /tmp/brisk-save-test
           python3 tools/brisk/test_save_tail_write_guard.py
+          python3 tools/brisk/test_bag_exact_remove.py
+          python3 tools/brisk/test_progression_item_retry.py
+          python3 tools/brisk/check_legendary_access.py
+          python3 tools/brisk/check_kanto_postgame.py
       - name: Install ARM tools
         run: |
           sudo apt-get update
@@ -38,4 +42,6 @@ jobs:
           GAME_REVISION: 0
           GAME_LANGUAGE: ENGLISH
           TEST: 1
-        run: make -j$(nproc) check TESTS='Brisk save sector generation'
+        run: |
+          make -j$(nproc) check TESTS='Brisk save sector generation'
+          make -j$(nproc) check TESTS='Brisk bag removes the exact requested count'
