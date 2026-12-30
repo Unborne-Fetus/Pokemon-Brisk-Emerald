@@ -24,6 +24,7 @@ jobs:
           python3 tools/brisk/test_form_change_battle_guard.py
           python3 tools/brisk/test_devon_scope_recovery.py
           python3 tools/brisk/test_go_goggles_recovery.py
+          python3 tools/brisk/test_storage_extension_header_recovery.py
           python3 tools/brisk/check_legendary_access.py
           python3 tools/brisk/check_kanto_postgame.py
       - name: Install ARM tools
@@ -51,3 +52,4 @@ jobs:
           make -j$(nproc) check TESTS='Brisk bag removes the exact requested count'
           make -j$(nproc) check TESTS='Brisk bag single-stack capacity'
           make -j$(nproc) check TESTS='Brisk form change protects missing battle snapshot'
+          make -j$(nproc) check TESTS='Brisk expanded storage survives torn first header'

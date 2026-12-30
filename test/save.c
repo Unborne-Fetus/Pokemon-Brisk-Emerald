@@ -118,3 +118,49 @@ TEST("Brisk save sector generation rejects mixed or misassigned flash metadata")
     EXPECT(!BriskSaveSlotComplete(&misplaced));
     EXPECT(BriskSaveSlotComplete(&wrapped));
 }
+
+
+bool8 Test_LoadPokemonStorageExtension(u8 headerMask, u8 corruptMask);
+
+TEST("Brisk expanded storage survives torn first header and keeps intact later chunks")
+{
+    struct PokemonStorage *original = gPokemonStoragePtr;
+    struct PokemonStorage *storage = AllocZeroed(sizeof(*storage));
+    EXPECT(storage != NULL);
+    gPokemonStoragePtr = storage;
+    u8 *bytes = (u8 *)storage;
+    const u32 first = (SECTOR_ID_PKMN_STORAGE_END - SECTOR_ID_PKMN_STORAGE_START + 1) * SECTOR_DATA_SIZE;
+    memset(bytes, 0xCC, sizeof(*storage));
+
+    // A genuine legacy file has no matching extension header and its data
+    // must be left intact for the existing migration path.
+    EXPECT(!Test_LoadPokemonStorageExtension(0, 0));
+    EXPECT_EQ(bytes[first], 0xCC);
+    EXPECT_EQ(bytes[sizeof(*storage) - 1], 0xCC);
+
+    // First header missing; another chunk has a bad checksum; retain two
+    // other valid chunks rather than triggering legacy migration.
+    EXPECT(Test_LoadPokemonStorageExtension(0xE, 0x4));
+    EXPECT_EQ(bytes[first - 1], 0xCC);
+    for (u32 i = 0; i < SECTORS_COUNT - SECTOR_ID_HOF_1; i++)
+    {
+        u32 size = Test_GetPokemonStorageExtensionChunkSize(i);
+        if (!size)
+            continue;
+        u8 expected = (i == 1 || i == 3) ? 0x31 + i : 0;
+        u8 *chunk = bytes + first + i * SECTOR_DATA_SIZE;
+        EXPECT_EQ(chunk[0], expected);
+        EXPECT_EQ(chunk[size - 1], expected);
+    }
+
+    // A complete expanded file still loads all data exactly.
+    EXPECT(Test_LoadPokemonStorageExtension(0xF, 0));
+    for (u32 i = 0; i < SECTORS_COUNT - SECTOR_ID_HOF_1; i++)
+    {
+        u32 size = Test_GetPokemonStorageExtensionChunkSize(i);
+        if (size)
+            EXPECT_EQ(bytes[first + i * SECTOR_DATA_SIZE + size - 1], 0x31 + i);
+    }
+    gPokemonStoragePtr = original;
+    Free(storage);
+}

@@ -767,19 +767,32 @@ static void SavePokemonStorageExtension(void)
     }
 }
 
-// Returns FALSE for a pre-20-box save. If the extension is present but one
-// chunk is damaged, only that chunk is cleared rather than misreading legacy
-// Hall of Fame / special-sector data as Pokemon.
-static bool8 LoadPokemonStorageExtension(void)
+// Returns FALSE for a pre-20-box save. Recognize any matching extension
+// header, not just the first sector. A torn first header must not trigger
+// legacy migration and destroy valid data in the other expanded chunks.
+static bool8 LoadPokemonStorageExtensionFrom(bool8 (*readSector)(u8, struct SaveSector *))
 {
     u32 i;
     struct SaveSector *sector = &gSaveDataBuffer;
+    bool8 present = FALSE;
 
-    ReadFlashSector(SECTOR_ID_HOF_1, sector);
-    if (sector->signature != SECTOR_SIGNATURE
-     || sector->id != STORAGE_EXTENSION_SECTOR_ID_BASE)
+    for (i = 0; i < NUM_STORAGE_EXTENSION_SECTORS; i++)
+    {
+        if (GetPokemonStorageExtensionChunkSize(i) == 0)
+            continue;
+        readSector(SECTOR_ID_HOF_1 + i, sector);
+        if (sector->signature == SECTOR_SIGNATURE
+         && sector->id == STORAGE_EXTENSION_SECTOR_ID_BASE + i)
+        {
+            present = TRUE;
+            break;
+        }
+    }
+    if (!present)
         return FALSE;
 
+    // Validate each chunk independently. Keep every intact chunk even if
+    // another one has a damaged header or checksum.
     for (i = 0; i < NUM_STORAGE_EXTENSION_SECTORS; i++)
     {
         u16 size = GetPokemonStorageExtensionChunkSize(i);
@@ -789,7 +802,7 @@ static bool8 LoadPokemonStorageExtension(void)
         if (size == 0)
             continue;
 
-        ReadFlashSector(SECTOR_ID_HOF_1 + i, sector);
+        readSector(SECTOR_ID_HOF_1 + i, sector);
         if (sector->signature == SECTOR_SIGNATURE
          && sector->id == STORAGE_EXTENSION_SECTOR_ID_BASE + i
          && sector->checksum == CalculateChecksum(sector->data, size))
@@ -799,6 +812,11 @@ static bool8 LoadPokemonStorageExtension(void)
     }
 
     return TRUE;
+}
+
+static bool8 LoadPokemonStorageExtension(void)
+{
+    return LoadPokemonStorageExtensionFrom(ReadFlashSector);
 }
 
 static void RepairExpandedPokemonStorageMetadata(void)
@@ -1341,6 +1359,33 @@ void Test_MigrateLegacyPokemonStorage(void)
 u16 Test_GetPokemonStorageExtensionChunkSize(u32 chunk)
 {
     return GetPokemonStorageExtensionChunkSize(chunk);
+}
+
+// Fake flash headers and repeatable chunk contents; no real flash writes.
+static u8 sTestStorageHeaderMask;
+static u8 sTestStorageCorruptMask;
+static bool8 Test_ReadStorageExtensionSector(u8 physical, struct SaveSector *sector)
+{
+    u8 index = physical - SECTOR_ID_HOF_1;
+    u16 size = GetPokemonStorageExtensionChunkSize(index);
+    memset(sector, 0, sizeof(*sector));
+    if (sTestStorageHeaderMask & (1 << index))
+    {
+        memset(sector->data, 0x31 + index, size);
+        sector->id = STORAGE_EXTENSION_SECTOR_ID_BASE + index;
+        sector->signature = SECTOR_SIGNATURE;
+        sector->checksum = CalculateChecksum(sector->data, size);
+        if (sTestStorageCorruptMask & (1 << index))
+            sector->checksum ^= 1;
+    }
+    return TRUE;
+}
+
+bool8 Test_LoadPokemonStorageExtension(u8 headerMask, u8 corruptMask)
+{
+    sTestStorageHeaderMask = headerMask;
+    sTestStorageCorruptMask = corruptMask;
+    return LoadPokemonStorageExtensionFrom(Test_ReadStorageExtensionSector);
 }
 
 void Test_CopyKantoSaveExtension(u32 sectorId, struct SaveSector *sector, bool32 saving)
