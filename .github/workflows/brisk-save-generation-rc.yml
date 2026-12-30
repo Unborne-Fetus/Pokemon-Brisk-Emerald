@@ -20,6 +20,8 @@ jobs:
           python3 tools/brisk/test_save_tail_write_guard.py
           python3 tools/brisk/test_bag_exact_remove.py
           python3 tools/brisk/test_progression_item_retry.py
+          python3 tools/brisk/test_bag_capacity_and_prizes.py
+          python3 tools/brisk/test_form_change_battle_guard.py
           python3 tools/brisk/check_legendary_access.py
           python3 tools/brisk/check_kanto_postgame.py
       - name: Install ARM tools
@@ -45,3 +47,5 @@ jobs:
         run: |
           make -j$(nproc) check TESTS='Brisk save sector generation'
           make -j$(nproc) check TESTS='Brisk bag removes the exact requested count'
+          make -j$(nproc) check TESTS='Brisk bag single-stack capacity'
+          make -j$(nproc) check TESTS='Brisk form change protects missing battle snapshot'

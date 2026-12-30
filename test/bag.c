@@ -198,3 +198,34 @@ TEST("Brisk bag removes the exact requested count across multiple stacks")
     EXPECT_EQ(finalCount, 0);
     EXPECT_EQ(nuggets, 2);
 }
+
+TEST("Brisk bag single-stack capacity and addition agree at maximum count")
+{
+    struct BagPocket *pocket = &gBagPockets[POCKET_TM_HM];
+    struct ItemSlot scratch[3], *original = pocket->itemSlots;
+    u32 originalCapacity = pocket->capacity;
+    pocket->itemSlots = scratch;
+    pocket->capacity = ARRAY_COUNT(scratch);
+    for (u32 i = 0; i < pocket->capacity; i++)
+        BagPocket_SetSlotItemIdAndCount(pocket, i, ITEM_NONE, 0);
+    // Earlier empty slots must never create a duplicate TM stack.
+    BagPocket_SetSlotItemIdAndCount(pocket, 1, ITEM_TM01, MAX_BAG_ITEM_CAPACITY - 1);
+    u32 freeBefore = GetFreeSpaceForItemInBag(ITEM_TM01);
+    bool32 hasSpace = CheckBagHasSpace(ITEM_TM01, 1);
+    bool32 added = AddBagItem(ITEM_TM01, 1);
+    bool32 sameStack = BagPocket_GetSlotData(pocket, 0).itemId == ITEM_NONE
+                   && BagPocket_GetSlotData(pocket, 1).quantity == MAX_BAG_ITEM_CAPACITY;
+    bool32 atCapacity = CheckBagHasSpace(ITEM_TM01, 1);
+    bool32 overflow = AddBagItem(ITEM_TM01, 1);
+    u32 freeAfter = GetFreeSpaceForItemInBag(ITEM_TM01);
+    pocket->itemSlots = original;
+    pocket->capacity = originalCapacity;
+
+    EXPECT_EQ(freeBefore, 1);
+    EXPECT(hasSpace);
+    EXPECT(added);
+    EXPECT(sameStack);
+    EXPECT(!atCapacity);
+    EXPECT(!overflow);
+    EXPECT_EQ(freeAfter, 0);
+}

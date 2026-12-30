@@ -6463,6 +6463,9 @@ bool32 SpeciesHasGenderDifferences(enum Species species)
 
 static struct PartyState *GetBattlerPartyStateByPokemon(struct Pokemon *partyMon, enum BattleTrainer trainer)
 {
+    if (gBattleStruct == NULL)
+        return NULL;
+
     struct Pokemon *party = GetTrainerParty(trainer);
 
     for (int i = 0; i < PARTY_SIZE; i++)
@@ -6483,15 +6486,14 @@ bool32 TryFormChange(struct Pokemon *mon, enum FormChanges method, enum BattleTr
     enum Species currentSpecies = GetMonData(mon, MON_DATA_SPECIES);
     enum Species targetSpecies = GetFormChangeTargetSpecies(mon, method);
 
-    struct PartyState *battlePartyState = GetBattlerPartyStateByPokemon(mon, trainer);
-    // If the battle ends, and there's not a specified species to change back to,
-    // use the species at the start of the battle.
+    // Some transformations have no fixed reversion species. Only consult the
+    // recorded battle state on battle end/faint, never on ordinary field changes.
     if (targetSpecies == SPECIES_NONE
-        && battlePartyState != NULL && battlePartyState->changedSpecies != SPECIES_NONE
-        // This is added to prevent FORM_CHANGE_END_BATTLE_ENVIRONMENT from omitting move changes
-        // at the end of the battle, as it was being counting as a successful form change.
         && (method == FORM_CHANGE_END_BATTLE || method == FORM_CHANGE_FAINT))
     {
+        struct PartyState *battlePartyState = GetBattlerPartyStateByPokemon(mon, trainer);
+        if (battlePartyState == NULL || battlePartyState->changedSpecies == SPECIES_NONE)
+            return FALSE; // No recorded original form. Leave the Pokémon intact.
         targetSpecies = battlePartyState->changedSpecies;
     }
 

@@ -259,17 +259,50 @@ bool32 CheckBagHasSpace(enum Item itemId, u16 count)
     return GetFreeSpaceForItemInBag(itemId) >= count;
 }
 
+static bool32 NONNULL BagPocket_UsesSingleStack(const struct BagPocket *pocket)
+{
+    return pocket->id == POCKET_TM_HM || pocket->id == POCKET_BERRIES;
+}
+
+// A one-stack pocket must use an existing stack rather than an earlier gap.
+static s32 NONNULL BagPocket_FindSingleStack(struct BagPocket *pocket, enum Item itemId)
+{
+    s32 empty = -1;
+    for (u32 i = 0; i < pocket->capacity; i++)
+    {
+        struct ItemSlot slot = BagPocket_GetSlotData(pocket, i);
+        if (slot.itemId == itemId)
+            return i;
+        if (slot.itemId == ITEM_NONE && empty < 0)
+            empty = i;
+    }
+    return empty;
+}
+
 static u32 NONNULL BagPocket_GetFreeSpaceForItem(struct BagPocket *pocket, enum Item itemId)
 {
     u32 spaceForItem = 0;
     struct ItemSlot tempItem;
 
+    if (BagPocket_UsesSingleStack(pocket))
+    {
+        s32 index = BagPocket_FindSingleStack(pocket, itemId);
+        if (index < 0)
+            return 0;
+        tempItem = BagPocket_GetSlotData(pocket, index);
+        if (tempItem.itemId == ITEM_NONE)
+            return MAX_BAG_ITEM_CAPACITY;
+        return tempItem.quantity < MAX_BAG_ITEM_CAPACITY ? MAX_BAG_ITEM_CAPACITY - tempItem.quantity : 0;
+    }
+
     // Check space in any existing item slots that already contain this item
     for (u32 i = 0; i < pocket->capacity; i++)
     {
         tempItem = BagPocket_GetSlotData(pocket, i);
-        if (tempItem.itemId == ITEM_NONE || tempItem.itemId == itemId)
-            spaceForItem += (tempItem.itemId ? (MAX_BAG_ITEM_CAPACITY - tempItem.quantity) : MAX_BAG_ITEM_CAPACITY);
+        if (tempItem.itemId == ITEM_NONE)
+            spaceForItem += MAX_BAG_ITEM_CAPACITY;
+        else if (tempItem.itemId == itemId && tempItem.quantity < MAX_BAG_ITEM_CAPACITY)
+            spaceForItem += MAX_BAG_ITEM_CAPACITY - tempItem.quantity;
     }
 
     return spaceForItem;
@@ -292,6 +325,9 @@ static inline bool32 NONNULL CheckSlotAndUpdateCount(struct BagPocket *pocket, e
         if (tempItem.itemId == ITEM_NONE)
             tempItem.quantity = 0;
 
+        if (tempItem.quantity >= MAX_BAG_ITEM_CAPACITY)
+            return FALSE;
+
         // Record slot quantity in tempPocketSlotQuantities, adjust count
         tempPocketSlotQuantities[pocketPos] = min(MAX_BAG_ITEM_CAPACITY, *count + tempItem.quantity);
         *count -= min(*count, MAX_BAG_ITEM_CAPACITY - tempItem.quantity);
@@ -309,29 +345,28 @@ static inline bool32 NONNULL CheckSlotAndUpdateCount(struct BagPocket *pocket, e
 static bool32 NONNULL BagPocket_AddItem(struct BagPocket *pocket, enum Item itemId, u16 count)
 {
     u32 itemLookupIndex, itemAddIndex = 0;
+    u16 *tempPocketSlotQuantities;
 
-    // First, check that there is a free slot for this item
-    u16 *tempPocketSlotQuantities = AllocZeroed(sizeof(u16) * pocket->capacity);
-
-    switch (pocket->id)
+    if (count == 0)
+        return TRUE;
+    if (BagPocket_UsesSingleStack(pocket))
     {
-    case POCKET_TM_HM:
-    case POCKET_BERRIES:
-        for (itemLookupIndex = 0; itemLookupIndex < pocket->capacity && count > 0; itemLookupIndex++)
-        {
-            // Check if we found a slot to store the item but weren't able to reduce count to 0
-            // This means that we have more than one stack's worth, which isn't allowed in these pockets
-            if (CheckSlotAndUpdateCount(pocket, itemId, itemLookupIndex, &itemAddIndex, &count, tempPocketSlotQuantities) && count > 0)
-            {
-                Free(tempPocketSlotQuantities);
-                return FALSE;
-            }
-        }
-        break;
-    default:
-        for (itemLookupIndex = 0; itemLookupIndex < pocket->capacity && count > 0; itemLookupIndex++)
-            CheckSlotAndUpdateCount(pocket, itemId, itemLookupIndex, &itemAddIndex, &count, tempPocketSlotQuantities);
+        s32 index = BagPocket_FindSingleStack(pocket, itemId);
+        if (index < 0)
+            return FALSE;
+        struct ItemSlot slot = BagPocket_GetSlotData(pocket, index);
+        u32 quantity = slot.itemId == ITEM_NONE ? 0 : slot.quantity;
+        if (quantity + count > MAX_BAG_ITEM_CAPACITY)
+            return FALSE;
+        BagPocket_SetSlotItemIdAndCount(pocket, index, itemId, quantity + count);
+        return TRUE;
     }
+
+    tempPocketSlotQuantities = AllocZeroed(sizeof(u16) * pocket->capacity);
+    if (tempPocketSlotQuantities == NULL)
+        return FALSE;
+    for (itemLookupIndex = 0; itemLookupIndex < pocket->capacity && count > 0; itemLookupIndex++)
+        CheckSlotAndUpdateCount(pocket, itemId, itemLookupIndex, &itemAddIndex, &count, tempPocketSlotQuantities);
 
     // If the count is still greater than zero, clearly we have not found enough slots for this...
     // Otherwise, we have found slots - update the actual pockets with the updated quantities
