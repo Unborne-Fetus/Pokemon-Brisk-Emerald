@@ -905,18 +905,18 @@ u8 HandleSavingData(u8 saveType)
         if (GetGameStat(GAME_STAT_ENTERED_HOF) < 999)
             IncrementGameStat(GAME_STAT_ENTERED_HOF);
 
-        // Write the full save slot first
+        // The four fixed PC extension sectors have no rotating backup.
+        // Preserve their last committed generation if the main slot write
+        // failed and rolled the save counter back.
         CopyPartyAndObjectsToSave();
-        WriteSaveSectorOrSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
-
-        // The special sectors are reserved for boxes 15-20.
-        SavePokemonStorageExtension();
+        if (WriteSaveSectorOrSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations) == SAVE_STATUS_OK)
+            SavePokemonStorageExtension();
         break;
     case SAVE_NORMAL:
     default:
         CopyPartyAndObjectsToSave();
-        WriteSaveSectorOrSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
-        SavePokemonStorageExtension();
+        if (WriteSaveSectorOrSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations) == SAVE_STATUS_OK)
+            SavePokemonStorageExtension();
         break;
     case SAVE_LINK:
     case SAVE_EREADER: // Dummied, now duplicate of SAVE_LINK

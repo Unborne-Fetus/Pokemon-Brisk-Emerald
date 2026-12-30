@@ -17,6 +17,7 @@ jobs:
         run: |
           cc -std=c99 -Wall -Werror -Iinclude tools/brisk/test_save_slot_generation.c -o /tmp/brisk-save-test
           /tmp/brisk-save-test
+          python3 tools/brisk/test_save_tail_write_guard.py
       - name: Install ARM tools
         run: |
           sudo apt-get update
@@ -31,3 +32,10 @@ jobs:
           arm-none-eabi-nm pokeemerald.elf > /tmp/brisk-save-symbols.txt
           grep -E ' gSaveCounter$| gSaveFileStatus$' /tmp/brisk-save-symbols.txt
           python3 -c 'import pathlib; d=pathlib.Path("pokeemerald.gba").read_bytes(); assert 0xC0<=len(d)<=32*1024*1024; assert d[0xbd]==(-sum(d[0xa0:0xbd])-0x19)&255; print("Valid GBA header checksum and permitted ROM size",len(d))'
+      - name: Targeted native save metadata unit test (not playthrough)
+        env:
+          GAME_VERSION: EMERALD
+          GAME_REVISION: 0
+          GAME_LANGUAGE: ENGLISH
+          TEST: 1
+        run: make -j$(nproc) check TESTS='Brisk save sector generation'

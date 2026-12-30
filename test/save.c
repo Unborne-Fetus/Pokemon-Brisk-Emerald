@@ -1,6 +1,7 @@
 #include "global.h"
 #include "pokemon_storage_system.h"
 #include "save.h"
+#include "brisk_save_validation.h"
 #include "malloc.h"
 #include "pokemon.h"
 #include "string_util.h"
@@ -98,4 +99,22 @@ TEST("Brisk expanded PC storage is fully covered by its main and extension secto
     EXPECT_EQ(total, sizeof(struct PokemonStorage));
     EXPECT_EQ(sizeof(struct SaveSector), SECTOR_SIZE);
     EXPECT_LE(sizeof(struct SaveBlock3), NUM_SECTORS_PER_SLOT * SAVE_BLOCK_3_CHUNK_SIZE);
+}
+
+
+TEST("Brisk save sector generation rejects mixed or misassigned flash metadata")
+{
+    struct BriskSaveSlotValidation valid = {0}, mixed = {0}, misplaced = {0}, wrapped = {0};
+    for (u32 i = 0; i < NUM_SECTORS_PER_SLOT; i++)
+    {
+        u32 id = (i + 5) % NUM_SECTORS_PER_SLOT;
+        BriskRecordSaveSector(&valid, id, 20, 0);
+        BriskRecordSaveSector(&mixed, id, i == 13 ? 18 : 20, 0);
+        BriskRecordSaveSector(&misplaced, id, 21, 0);
+        BriskRecordSaveSector(&wrapped, id, 0xffffffffu, 1);
+    }
+    EXPECT(BriskSaveSlotComplete(&valid));
+    EXPECT(!BriskSaveSlotComplete(&mixed));
+    EXPECT(!BriskSaveSlotComplete(&misplaced));
+    EXPECT(BriskSaveSlotComplete(&wrapped));
 }
