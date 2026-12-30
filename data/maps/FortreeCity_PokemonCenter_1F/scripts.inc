@@ -24,8 +24,35 @@ FortreeCity_PokemonCenter_1F_EventScript_Man::
 	end
 
 FortreeCity_PokemonCenter_1F_EventScript_Boy::
-	msgbox FortreeCity_PokemonCenter_1F_Text_DoYouKnowAboutPokenav, MSGBOX_NPC
+	lock
+	faceplayer
+	goto_if_unset FLAG_RECEIVED_DEVON_SCOPE, FortreeCity_PokemonCenter_1F_EventScript_PokenavBoyNormal
+	checkitem ITEM_DEVON_SCOPE
+	goto_if_eq VAR_RESULT, TRUE, FortreeCity_PokemonCenter_1F_EventScript_PokenavBoyNormal
+	checkpcitem ITEM_DEVON_SCOPE
+	goto_if_eq VAR_RESULT, TRUE, FortreeCity_PokemonCenter_1F_EventScript_PokenavBoyStoredScope
+	msgbox FortreeCity_PokemonCenter_1F_Text_ScopeSpare, MSGBOX_DEFAULT
+	giveitem ITEM_DEVON_SCOPE
+	release
 	end
+
+FortreeCity_PokemonCenter_1F_EventScript_PokenavBoyNormal::
+	msgbox FortreeCity_PokemonCenter_1F_Text_DoYouKnowAboutPokenav, MSGBOX_DEFAULT
+	release
+	end
+
+FortreeCity_PokemonCenter_1F_EventScript_PokenavBoyStoredScope::
+	msgbox FortreeCity_PokemonCenter_1F_Text_ScopeInPC, MSGBOX_DEFAULT
+	release
+	end
+
+FortreeCity_PokemonCenter_1F_Text_ScopeSpare:
+	.string "Need your DEVON SCOPE back?\p"
+	.string "Here, STEVEN left a spare for you.$"
+
+FortreeCity_PokemonCenter_1F_Text_ScopeInPC:
+	.string "Your DEVON SCOPE is stored in\n"
+	.string "your PC. You can withdraw it here!$"
 
 FortreeCity_PokemonCenter_1F_Text_GoToSafariZone:
 	.string "Listen, kid, are you working\n"

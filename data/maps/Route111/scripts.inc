@@ -194,7 +194,20 @@ Route111_EventScript_ViciousSandstormTrigger::
 	end
 
 Route111_EventScript_PreventRouteAccess::
+	goto_if_set FLAG_RECEIVED_GO_GOGGLES, Route111_EventScript_MissingGoggles
 	msgbox gText_SandstormIsVicious, MSGBOX_DEFAULT
+	goto Route111_EventScript_PushAwayFromDesert
+
+Route111_EventScript_MissingGoggles::
+	msgbox Route111_Text_MissingGoggles, MSGBOX_DEFAULT
+	goto Route111_EventScript_PushAwayFromDesert
+
+Route111_Text_MissingGoggles:
+	.string "Your GO-GOGGLES seem to be missing.\p"
+	.string "Check your PC or ask the gentleman\n"
+	.string "at LAVARIDGE's POKéMON CENTER.$"
+
+Route111_EventScript_PushAwayFromDesert::
 	closemessage
 	call_if_eq VAR_0x8004, 0, Route111_EventScript_PushUpFromRoute
 	call_if_eq VAR_0x8004, 1, Route111_EventScript_PushDownFromRoute

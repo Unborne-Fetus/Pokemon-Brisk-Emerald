@@ -25,8 +25,35 @@ LavaridgeTown_PokemonCenter_1F_EventScript_Woman::
 	end
 
 LavaridgeTown_PokemonCenter_1F_EventScript_Gentleman::
-	msgbox LavaridgeTown_PokemonCenter_1F_Text_TrainersShouldRestToo, MSGBOX_NPC
+	lock
+	faceplayer
+	goto_if_unset FLAG_RECEIVED_GO_GOGGLES, LavaridgeTown_PokemonCenter_1F_EventScript_GentlemanNormal
+	checkitem ITEM_GO_GOGGLES
+	goto_if_eq VAR_RESULT, TRUE, LavaridgeTown_PokemonCenter_1F_EventScript_GentlemanNormal
+	checkpcitem ITEM_GO_GOGGLES
+	goto_if_eq VAR_RESULT, TRUE, LavaridgeTown_PokemonCenter_1F_EventScript_GogglesStored
+	msgbox LavaridgeTown_PokemonCenter_1F_Text_GogglesSpare, MSGBOX_DEFAULT
+	giveitem ITEM_GO_GOGGLES
+	release
 	end
+
+LavaridgeTown_PokemonCenter_1F_EventScript_GentlemanNormal::
+	msgbox LavaridgeTown_PokemonCenter_1F_Text_TrainersShouldRestToo, MSGBOX_DEFAULT
+	release
+	end
+
+LavaridgeTown_PokemonCenter_1F_EventScript_GogglesStored::
+	msgbox LavaridgeTown_PokemonCenter_1F_Text_GogglesInPC, MSGBOX_DEFAULT
+	release
+	end
+
+LavaridgeTown_PokemonCenter_1F_Text_GogglesSpare:
+	.string "You lost your GO-GOGGLES?\p"
+	.string "Hoho, here is the spare left for you.$"
+
+LavaridgeTown_PokemonCenter_1F_Text_GogglesInPC:
+	.string "Your GO-GOGGLES are stored in\n"
+	.string "your PC. Withdraw them here.$"
 
 LavaridgeTown_PokemonCenter_1F_Text_TrainersPokemonSpendTimeTogether:
 	.string "I think POKéMON get closer to their\n"

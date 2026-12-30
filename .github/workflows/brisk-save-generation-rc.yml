@@ -22,6 +22,8 @@ jobs:
           python3 tools/brisk/test_progression_item_retry.py
           python3 tools/brisk/test_bag_capacity_and_prizes.py
           python3 tools/brisk/test_form_change_battle_guard.py
+          python3 tools/brisk/test_devon_scope_recovery.py
+          python3 tools/brisk/test_go_goggles_recovery.py
           python3 tools/brisk/check_legendary_access.py
           python3 tools/brisk/check_kanto_postgame.py
       - name: Install ARM tools

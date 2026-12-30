@@ -50,9 +50,21 @@ Route119_EventScript_Kecleon2::
 EventScript_Kecleon::
 	checkitem ITEM_DEVON_SCOPE
 	goto_if_eq VAR_RESULT, TRUE, EventScript_AskUseDevonScope
+	goto_if_set FLAG_RECEIVED_DEVON_SCOPE, BriskProgression_EventScript_MissingDevonScope
 	msgbox Kecleon_Text_SomethingUnseeable, MSGBOX_DEFAULT
 	release
 	end
+
+@ Steven's one-time grant may have failed if storage was full.
+BriskProgression_EventScript_MissingDevonScope::
+	msgbox BriskProgression_Text_MissingDevonScope, MSGBOX_DEFAULT
+	release
+	end
+
+BriskProgression_Text_MissingDevonScope:
+	.string "Your DEVON SCOPE seems to be missing.\p"
+	.string "Check your PC or speak to the POKéNAV\n"
+	.string "trainer at FORTREE's POKéMON CENTER.$"
 
 EventScript_AskUseDevonScope::
 	msgbox Kecleon_Text_WantToUseDevonScope, MSGBOX_YESNO
